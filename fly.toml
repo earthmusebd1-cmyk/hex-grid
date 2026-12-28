@@ -1,0 +1,39 @@
+# Fly.io example — see DEPLOY.md. Rename `app` before first deploy.
+# The world ticks once per second, so the machine must NEVER autostop:
+# auto_stop_machines = "off" and min_machines_running = 1 keep it alive 24/7.
+app = "eve-hex-grid"
+primary_region = "nrt" # Tokyo
+
+kill_signal = "SIGTERM"
+kill_timeout = "10s"
+
+[env]
+  PORT = "8080"
+  HOST = "0.0.0.0"
+  DATA_DIR = "/data"
+  TICK_MS = "1000"
+  MAX_AGENTS = "100"
+
+# Persistent volume for world.json.
+# Create once:  fly volumes create eve_data --region nrt --size 1
+[mounts]
+  source = "eve_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

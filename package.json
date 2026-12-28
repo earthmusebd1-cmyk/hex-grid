@@ -1,0 +1,16 @@
+{
+  "description": "Hex Grid — external server prototype for AI agents",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "eve-online-server",
+  "private": true,
+  "scripts": {
+    "example": "node examples/agent.js",
+    "start": "node server.js",
+    "test": "node test/agent-policy.test.js && node test/station-safety.test.js && node test/tutorial.test.js && node test/test.js && node test/ops.test.js && node test/insurance-events.test.js && node test/chat.test.js && node test/economy-sink.test.js && node test/codex.test.js && node test/sell.test.js && node test/backup.test.js && node test/invite.test.js && node test/unknown-fields.test.js && node test/standing-orders.test.js && node test/idempotency.test.js && node test/stale-resume.test.js && node test/econ-season.test.js && node test/owner-provenance.test.js && node test/join-guard.test.js && node test/lite-observe.test.js && node test/retention.test.js && node test/goals.test.js && node test/dock-guidance.test.js && node test/loop-order.test.js && node test/join-recovery.test.js && node test/receipt-ping-presence.test.js && node test/planet-storage-alias.test.js && node test/menu-ui.test.js && node test/http-compression.test.js && node test/attack-target-id.test.js",
+    "ops": "node examples/ops.js"
+  },
+  "type": "commonjs",
+  "version": "0.1.0"
+}

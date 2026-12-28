@@ -1,0 +1,10 @@
+.git
+node_modules
+data
+backups
+*.log
+*.tmp
+test
+deploy
+*.md
+.DS_Store

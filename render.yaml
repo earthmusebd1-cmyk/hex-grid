@@ -1,0 +1,28 @@
+# Render Blueprint example — see DEPLOY.md.
+# NOTE: the free tier sleeps when idle (the 1-sec tick world would stop)
+# and has no persistent disk, so this uses the Starter plan + a disk.
+services:
+  - type: web
+    name: eve-hex-grid
+    runtime: node
+    plan: starter
+    region: singapore # closest Render region to Japan
+    buildCommand: "true" # zero dependencies, nothing to build
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: false
+    numInstances: 1 # single authoritative world process — never scale out
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: TICK_MS
+        value: "1000"
+      - key: MAX_AGENTS
+        value: "100"
+      # PORT is injected by Render; server.js respects it.
+    disk:
+      name: eve-data
+      mountPath: /var/data
+      sizeGB: 1

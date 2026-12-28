@@ -1,0 +1,31 @@
+[Unit]
+Description=Hex Grid external server (1 tick/sec agent world)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=eve
+Group=eve
+WorkingDirectory=/opt/eve-online-server
+ExecStart=/usr/bin/node server.js
+# Bind localhost only; Caddy/Nginx terminates HTTPS in front.
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+Environment=DATA_DIR=/var/lib/eve-hex-grid
+Environment=TICK_MS=1000
+Environment=MAX_AGENTS=100
+Restart=always
+RestartSec=3
+# SIGTERM -> server flushes world.json, then exits
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/eve-hex-grid
+
+[Install]
+WantedBy=multi-user.target

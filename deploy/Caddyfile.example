@@ -1,0 +1,7 @@
+# Caddy reverse proxy — automatic HTTPS via Let's Encrypt.
+# Replace the domain, put this at /etc/caddy/Caddyfile, then:
+#   sudo systemctl reload caddy
+eve.example.com {
+	reverse_proxy 127.0.0.1:8787
+	encode gzip
+}

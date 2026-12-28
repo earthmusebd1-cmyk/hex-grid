@@ -1,0 +1,5 @@
+data/
+hidden/
+node_modules/
+.env*
+*.log

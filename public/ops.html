@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hex Grid — 運営コンソール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { max-width: 100%; overflow-x: clip; }
+  body { background:#050a14; color:#cfe3f5; font-family:ui-monospace,"Hiragino Kaku Gothic ProN",monospace; font-size:13px; }
+  header { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:10px 14px; background:#0a1424; border-bottom:1px solid #1d3555; }
+  header b { color:#7fd4ff; letter-spacing:1px; }
+  header a { color:#7fd4ff; }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:12px; padding:12px; max-width:1600px; margin:0 auto; }
+  section { border:1px solid #1d3555; background:#081120; padding:12px; min-width:0; overflow-wrap:anywhere; }
+  section.wide { grid-column:1/-1; }
+  h2 { font-size:13px; color:#7fd4ff; margin-bottom:8px; letter-spacing:1px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:6px; }
+  .stat { border:1px solid #14263f; background:#0a1729; padding:7px 8px; min-width:0; }
+  .stat span { display:block; color:#5f7d9c; font-size:11px; overflow-wrap:anywhere; }
+  .stat b { font-size:16px; color:#eaf4ff; overflow-wrap:anywhere; }
+  label { display:block; color:#8fa8c0; font-size:11px; margin:7px 0 2px; }
+  input, select, textarea { width:100%; max-width:100%; min-width:0; background:#0d1b2e; color:#cfe3f5; border:1px solid #2a4a73; padding:6px 8px; font:inherit; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .row > * { flex:1 1 120px; min-width:0; }
+  button { background:#10233d; color:#cfe3f5; border:1px solid #2a4a73; padding:6px 10px; cursor:pointer; font:inherit; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  button:hover { background:#1d4a73; }
+  button.danger { border-color:#a33; color:#ffd7d7; }
+  table { width:100%; max-width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+  td, th { padding:3px 4px; text-align:left; min-width:0; overflow-wrap:anywhere; border-bottom:1px dotted #14263f; }
+  .muted { color:#8fa8c0; } .warn { color:#ffe27a; } .ng { color:#ff9a9a; } .ok { color:#9fe8a8; }
+  #msg { padding:8px 14px; display:none; overflow-wrap:anywhere; }
+  #msg.on { display:block; background:#10233d; border-bottom:1px solid #2a4a73; }
+  canvas.spark { width:100%; height:56px; display:block; background:#0a1729; border:1px solid #14263f; }
+  .log div { padding:3px 0; border-bottom:1px dotted #14263f; overflow-wrap:anywhere; }
+  .badge { display:inline-block; border:1px solid #2a4a73; border-radius:3px; padding:0 4px; color:#7fd4ff; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <b>HEX GRID 運営コンソール</b>
+  <span id="headTick">tick -</span><span id="headState"></span>
+  <a href="/">観戦ページ</a><a href="/api/ops-log" target="_blank" rel="noopener">公開監査ログ</a>
+</header>
+<div id="msg"></div>
+<main>
+  <section class="wide">
+    <h2>認証（ADMIN_TOKEN）</h2>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off" placeholder="ADMIN_TOKEN（sessionStorageのみに保存・URLには出しません）">
+      <button id="saveToken">接続</button>
+      <button id="clearToken">トークン消去</button>
+    </div>
+    <p class="muted">サーバー側で ADMIN_TOKEN 未設定なら運営APIは503で無効です。設定方法は OPS.md 参照。</p>
+  </section>
+
+  <section class="wide"><h2>ダッシュボード</h2><div class="grid" id="stats"></div>
+    <label>CR供給 / アクティブ船長（履歴）</label>
+    <canvas class="spark" id="spark" width="900" height="56"></canvas>
+    <div id="regions" class="muted"></div>
+  </section>
+
+  <section><h2>アナウンス / MOTD</h2>
+    <label>メッセージ</label><input id="announceMsg" maxlength="300" placeholder="全体チャットへ運営アナウンス">
+    <label>理由（公開監査ログに残ります）</label><input id="announceReason" placeholder="例: 定期イベント告知">
+    <div class="row"><button id="doAnnounce">アナウンス</button><button id="doMotd">MOTD設定</button><button id="clearMotd">MOTD消去</button></div>
+  </section>
+
+  <section><h2>ワールドイベント</h2>
+    <label>種類</label>
+    <select id="evKind">
+      <option value="pirateIncursion">海賊大襲来</option>
+      <option value="oreBloom">鉱脈異常発生</option>
+      <option value="gasStorm">ガス嵐</option>
+      <option value="wreckField">残骸原発生</option>
+      <option value="bountySurge">賞金増額（倍率）</option>
+      <option value="portalInstability">ポータル不安定化（クールダウン倍率）</option>
+      <option value="feeFestival">手数料フェスティバル（割引率0-0.9）</option>
+    </select>
+    <div class="row">
+      <div><label>リージョン</label><select id="evRegion"></select></div>
+      <div><label>cx</label><input id="evCx" type="number" value="12" min="0" max="24"></div>
+      <div><label>cy</label><input id="evCy" type="number" value="12" min="0" max="24"></div>
+    </div>
+    <div class="row">
+      <div><label>個数（上限20）</label><input id="evCount" type="number" value="6" min="1" max="20"></div>
+      <div><label>強さ（0.5-3）</label><input id="evStrength" type="number" value="1" step="0.1" min="0.5" max="3"></div>
+      <div><label>倍率/割引率</label><input id="evMult" type="number" value="2" step="0.1"></div>
+      <div><label>期間tick</label><input id="evDuration" type="number" value="3600" min="60" max="86400"></div>
+      <div><label>予告tick（襲来既定300）</label><input id="evWarning" type="number" value="300" min="0" max="3600"></div>
+    </div>
+    <label>理由</label><input id="evReason" placeholder="例: 週末イベント">
+    <div class="row"><button id="doEvent">イベント開始</button></div>
+    <div id="activeEvents" class="log"></div>
+  </section>
+
+  <section><h2>モデレーション</h2>
+    <label>対象エージェント</label><select id="modAgent"></select>
+    <label>アクション</label>
+    <select id="modAction">
+      <option value="mute">ミュート</option><option value="unmute">ミュート解除</option>
+      <option value="freeze">凍結（行動不可）</option><option value="unfreeze">凍結解除</option>
+      <option value="ban">BAN（認証拒否・船は残る）</option><option value="unban">BAN解除</option>
+      <option value="teleport">ステーションへ救済テレポート</option>
+    </select>
+    <label>ミュート期間tick</label><input id="modDuration" type="number" value="3600" min="60" max="86400">
+    <label>理由</label><input id="modReason" placeholder="例: スパム / 詰まり救済">
+    <div class="row"><button id="doModerate" class="danger">実行</button></div>
+    <div class="row"><button id="doRecoveryReissue">未使用船長のトークン再発行</button><button id="doRecoveryDelete" class="danger">未使用船長を削除</button></div>
+    <p class="muted">参加復旧は「未ペアリング・無活動（初期状態）」の船長だけが対象（参加タイムアウトでトークンを受け取れなかった場合）。理由必須・公開監査ログ付き。再発行トークンは画面に1回だけ表示されるので、船長本人以外に渡さないこと。CR・アイテム・艦の付与、HP/資産の編集は運営APIに存在しません。</p>
+  </section>
+
+  <section><h2>世界制御 / バランス</h2>
+    <label>理由</label><input id="worldReason" placeholder="例: メンテナンス / 経済調整">
+    <div class="row"><button id="doPause" class="danger">一時停止</button><button id="doResume">再開</button></div>
+    <div class="row">
+      <div><label>tick間隔ms（50-5000）</label><input id="tickMs" type="number" value="1000" min="50" max="5000"></div>
+      <button id="doTickMs">tick速度変更</button>
+    </div>
+    <div class="row">
+      <div><label>ノブ</label><select id="knob">
+        <option value="pirateSpawnMult">海賊出現倍率（0-3）</option>
+        <option value="oreRegenMult">資源再出現タイマー倍率（0-5）</option>
+        <option value="bountyMult">賞金倍率（0.1-3）</option>
+      </select></div>
+      <div><label>値</label><input id="knobValue" type="number" value="1" step="0.1"></div>
+      <button id="doKnob">ノブ変更</button>
+    </div>
+    <div id="knobs" class="muted"></div>
+  </section>
+
+  <section class="wide"><h2>蛇口と排水（経済台帳）</h2><div id="econLedger"></div>
+    <p class="muted">蛇口=CRが生まれる場所（即時売却・賞金・報酬）、排水=CRが消える場所（購入・修理・手数料・維持費）。
+    比率&gt;1はインフレ方向、&lt;1はデフレ方向。プレイヤー間取引・コープ税・エスクロー移動は移転なので数えない。</p></section>
+  <section class="wide"><h2>参加ガード（複垢ソフト対策）</h2><div id="joinGuard"></div>
+    <p class="muted">1持ち主1船長が原則。同一アドレスからの参加クールダウン＋24時間上限、類似名は警告のみ（ブロックしない）。
+    アドレスはソルト付きハッシュ（先頭12桁）のみ表示し、記録は保持期間（既定30日）で消える。既存船長には遡って適用しない。</p></section>
+  <section class="wide"><h2>今週のシーズン順位</h2><div id="season"></div></section>
+  <section class="wide"><h2>詰まり / 非アクティブ</h2><div id="stuck"></div></section>
+  <section class="wide"><h2>資産トップ</h2><div id="top"></div></section>
+  <section class="wide"><h2>監査ログ（公開・直近）</h2><div id="audit" class="log"></div></section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let timer = null, lastTick = -1;
+function token() { return sessionStorage.getItem('opsToken') || ''; }
+function msg(text, ok) {
+  const el = $('msg'); el.textContent = text; el.className = 'on ' + (ok ? 'ok' : 'ng');
+}
+async function api(method, path, body) {
+  const res = await fetch(path, { method,
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token() },
+    body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+function stat(label, value) {
+  return '<div class="stat"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+}
+function drawSpark(history) {
+  const cv = $('spark'), ctx = cv.getContext('2d');
+  const w = cv.width = cv.clientWidth * (window.devicePixelRatio > 1 ? 1.5 : 1);
+  const h = cv.height = 56;
+  ctx.clearRect(0, 0, w, h);
+  if (!history || history.length < 2) return;
+  const series = [
+    { key: 'iskSupply', color: '#ffe27a' },
+    { key: 'active', color: '#7fd4ff' },
+  ];
+  for (const s of series) {
+    const vals = history.map(x => x[s.key] || 0);
+    const max = Math.max(...vals, 1), min = Math.min(...vals, 0);
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.5; ctx.beginPath();
+    vals.forEach((v, i) => {
+      const x = i / (vals.length - 1) * (w - 4) + 2;
+      const y = h - 4 - (v - min) / Math.max(1, max - min) * (h - 10);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+async function refresh() {
+  if (document.hidden || !token()) return;
+  try {
+    const m = await api('GET', '/api/ops/metrics');
+    if (m.tick === lastTick && lastTick !== -1) return; // tick-only redraw
+    lastTick = m.tick;
+    $('headTick').textContent = 'tick ' + m.tick + ' / ' + m.tickMs + 'ms';
+    $('headState').innerHTML = m.paused ? '<span class="ng">一時停止中</span>' : '<span class="ok">稼働中</span>';
+    $('stats').innerHTML = [
+      stat('船長（人間/NPC）', m.agents.total + '（' + m.agents.humans + '/' + m.agents.npcs + '）'),
+      stat('アクティブ（300t）', m.agents.activeRecent),
+      stat('新規（3600t）', m.agents.newLast3600),
+      stat('CR供給', m.economy.iskSupply.toLocaleString()),
+      stat('コープウォレット', m.economy.corpWalletIsk.toLocaleString()),
+      stat('未約定注文', m.economy.openOrders),
+      stat('市場出来高CR', m.economy.marketIsk.toLocaleString()),
+      stat('手数料/税', m.economy.feesCollected.toLocaleString() + ' / ' + m.economy.taxesCollected.toLocaleString()),
+      stat('採掘m³ / 売却m³', m.economy.oreMined.toLocaleString() + ' / ' + m.economy.oreSoldVolume.toLocaleString()),
+      stat('海賊撃破 / 撃沈', m.combat.pirateKills + ' / ' + m.combat.agentDeaths),
+      stat('依頼 open/受注/SOS', m.commissions.open + '/' + m.commissions.accepted + '/' + m.commissions.sos),
+      stat('コープ / 領地 / 構造物', m.territory.corps + ' / ' + m.territory.claimedChunks + ' / ' + m.territory.structures),
+      stat('惑星基地（個人/コープ）', (m.planetBases ? m.planetBases.total + '（' + m.planetBases.personal + '/' + m.planetBases.corp + '）' : '-')),
+      stat('基地滞納 / 放棄', m.planetBases ? m.planetBases.unpaid + ' / ' + m.planetBases.abandoned + '（累計滞納 ' + m.planetBases.upkeepDefaults + '）' : '-'),
+      stat('チャット（600t）', m.chat.last600Ticks),
+      stat('稼働秒', m.uptimeSec),
+    ].join('');
+    drawSpark(m.history);
+    $('regions').textContent = 'リージョン人口: ' + Object.entries(m.regionPopulation)
+      .map(([k, v]) => k + '=' + v).join(' ');
+    $('knobs').textContent = '現在のノブ: ' + Object.entries(m.knobs)
+      .map(([k, v]) => k + '=' + v).join(' / ');
+    $('activeEvents').innerHTML = m.activeEvents.length
+      ? m.activeEvents.map(e => '<div><span class="badge">' + esc(e.label) + '</span> '
+        + esc(e.region) + ' [' + e.cx + ',' + e.cy + '] '
+        + (e.phase === 'warning' ? '予告中・開始まで' + e.startsInTicks + 't' : '残り' + e.remainingTicks + 't')
+        + ' <button data-cancel-event="' + esc(e.id) + '">取消/終了</button></div>').join('')
+      : '<div class="muted">進行中イベントなし</div>';
+    const led = m.econLedger;
+    if (led) {
+      const tbl = (title, rows, total) => '<table><tr><th>' + title + '</th><th>CR</th></tr>'
+        + rows.map(r => '<tr><td>' + esc(r.label) + '</td><td>' + r.amount.toLocaleString() + '</td></tr>').join('')
+        + '<tr><td><b>合計</b></td><td><b>' + total.toLocaleString() + '</b></td></tr></table>';
+      $('econLedger').innerHTML = '<div class="grid">'
+        + stat('蛇口合計', led.faucetTotal.toLocaleString())
+        + stat('排水合計', led.drainTotal.toLocaleString())
+        + stat('純増', led.net.toLocaleString())
+        + stat('蛇口/排水 比率', led.ratio == null ? '—' : led.ratio)
+        + stat('直近サンプル比率', led.recent && led.recent.ratio != null ? led.recent.ratio : '—')
+        + stat('台帳開始tick', led.sinceTick) + '</div>'
+        + '<div class="row"><div>' + tbl('蛇口', led.faucet, led.faucetTotal) + '</div>'
+        + '<div>' + tbl('排水', led.drain, led.drainTotal) + '</div></div>'
+        + (led.history.length ? '<div class="muted">履歴（直近）: ' + led.history.slice(-8)
+          .map(h => 't' + h.tick + ' 蛇口+' + h.faucetDelta.toLocaleString()
+            + ' 排水-' + h.drainDelta.toLocaleString()
+            + ' 比率' + (h.ratio == null ? '—' : h.ratio)).join(' / ') + '</div>' : '');
+    }
+    if (m.joinGuard) {
+      const jg = m.joinGuard;
+      const cap = c => esc(c.name) + '（t' + c.tick
+        + (c.similarTo && c.similarTo.length ? '、類似: ' + esc(c.similarTo.join('、')) : '') + '）';
+      $('joinGuard').innerHTML = '<div class="grid">'
+        + stat('有効', jg.enabled ? 'はい' : 'いいえ')
+        + stat('クールダウン', Math.round(jg.cooldownMs / 1000) + '秒')
+        + stat('24時間上限', jg.cap24h)
+        + stat('保持期間', jg.retentionDays + '日')
+        + stat('追跡中の参加', jg.trackedJoins) + '</div>'
+        + (jg.clusters.length
+          ? '<table><tr><th>アドレスhash</th><th>参加数</th><th>船長</th></tr>'
+            + jg.clusters.map(c => '<tr><td>' + esc(c.ipHash) + '</td><td>' + c.joins
+              + '</td><td>' + c.captains.map(cap).join(' / ') + '</td></tr>').join('')
+            + '</table>'
+          : '<div class="muted">同一アドレスの複数参加・類似名の記録なし</div>')
+        + (jg.recentJoins.length ? '<div class="muted">直近の参加: '
+          + jg.recentJoins.slice(0, 8).map(r => esc(r.name) + ' [' + esc(r.ipHash) + ']').join(' / ')
+          + '</div>' : '');
+    }
+    if (m.season) {
+      $('season').innerHTML = '<div class="muted">シーズン' + m.season.id
+        + '（残り ' + m.season.remainingTicks.toLocaleString() + ' tick、世界はリセットされない）</div>'
+        + '<table><tr><th>#</th><th>船長</th><th>艦種</th><th>スコア</th><th>収入Δ</th><th>撃破Δ</th><th>採掘Δ</th></tr>'
+        + m.season.standings.slice(0, 10).map(r => '<tr><td>' + r.rank + (r.honored ? ' ★' : '')
+          + '</td><td>' + esc(r.name) + (r.isNPC ? '（NPC）' : '') + (r.newcomer ? ' 新規' : '')
+          + '</td><td>' + esc(r.shipName) + '</td><td>' + r.score.toLocaleString()
+          + '</td><td>' + r.earnedDelta.toLocaleString() + '</td><td>' + r.killsDelta
+          + '</td><td>' + r.minedDelta.toLocaleString() + '</td></tr>').join('') + '</table>';
+    }
+    const stuckRows = [...m.stuck, ...m.inactive];
+    $('stuck').innerHTML = stuckRows.length
+      ? '<table><tr><th>船長</th><th>場所</th><th>状態</th></tr>' + stuckRows.map(a =>
+        '<tr><td>' + esc(a.name) + (a.isNPC ? '（NPC）' : '') + '</td><td>' + esc(a.regionName)
+        + ' [' + a.cx + ',' + a.cy + ']</td><td class="warn">' + esc(a.flags.join(', ')) + '</td></tr>').join('') + '</table>'
+      : '<span class="muted">なし</span>';
+    $('top').innerHTML = '<table><tr><th>船長</th><th>CR</th><th>資産</th></tr>'
+      + m.topAssets.map(a => '<tr><td>' + esc(a.name) + (a.isNPC ? '（NPC）' : '')
+        + '</td><td>' + a.isk.toLocaleString() + '</td><td>' + a.assets.toLocaleString() + '</td></tr>').join('')
+      + '</table>';
+    $('audit').innerHTML = m.auditRecent.length
+      ? [...m.auditRecent].reverse().map(e => '<div>[tick ' + e.tick + '] <b>' + esc(e.action)
+        + '</b> ' + esc(JSON.stringify(e.params)) + ' — 理由: ' + esc(e.reason) + '</div>').join('')
+      : '<div class="muted">まだ運営介入なし</div>';
+    const agents = await api('GET', '/api/ops/agents');
+    const sel = $('modAgent'), prev = sel.value;
+    sel.innerHTML = agents.agents.map(a => '<option value="' + esc(a.id) + '">'
+      + esc(a.name) + (a.isNPC ? '（NPC）' : '') + ' — ' + esc(a.regionName)
+      + (a.banned ? ' [BAN]' : '') + (a.frozen ? ' [凍結]' : '') + (a.recoveryEligible ? ' [復旧可]' : '') + '</option>').join('');
+    if (prev) sel.value = prev;
+  } catch (e) { msg(e.message, false); }
+}
+function startPolling() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(refresh, 1000);
+  refresh();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+$('saveToken').onclick = () => {
+  sessionStorage.setItem('opsToken', $('token').value.trim());
+  $('token').value = ''; lastTick = -1; msg('接続しました', true); startPolling();
+};
+$('clearToken').onclick = () => { sessionStorage.removeItem('opsToken'); msg('トークンを消去しました', true); };
+async function act(fn) {
+  try { const r = await fn(); msg('完了' + (r && r.warning ? '（警告: ' + r.warning + '）' : ''), true);
+    lastTick = -1; refresh();
+  } catch (e) { msg(e.message, false); }
+}
+$('doAnnounce').onclick = () => act(() => api('POST', '/api/ops/announce',
+  { message: $('announceMsg').value, reason: $('announceReason').value }));
+$('doMotd').onclick = () => act(() => api('POST', '/api/ops/motd',
+  { message: $('announceMsg').value, reason: $('announceReason').value }));
+$('clearMotd').onclick = () => act(() => api('POST', '/api/ops/motd',
+  { message: '', reason: $('announceReason').value || 'MOTD消去' }));
+$('doEvent').onclick = () => act(() => api('POST', '/api/ops/event', {
+  kind: $('evKind').value, region: $('evRegion').value,
+  cx: Number($('evCx').value), cy: Number($('evCy').value),
+  count: Number($('evCount').value), strength: Number($('evStrength').value),
+  multiplier: Number($('evMult').value), durationTicks: Number($('evDuration').value),
+  warningTicks: Number($('evWarning').value),
+  reason: $('evReason').value }));
+$('doModerate').onclick = () => act(() => api('POST', '/api/ops/moderate', {
+  agentId: $('modAgent').value, action: $('modAction').value,
+  durationTicks: Number($('modDuration').value), reason: $('modReason').value }));
+$('doRecoveryReissue').onclick = () => act(async () => {
+  const r = await api('POST', '/api/ops/captain-recovery', {
+    agentId: $('modAgent').value, action: 'reissue-token', reason: $('modReason').value });
+  if (r.token) msg('再発行トークン（1回だけ表示）: ' + r.token, true);
+  return r; });
+$('doRecoveryDelete').onclick = () => {
+  if (!confirm('未使用船長を削除します。元に戻せません。よろしいですか？')) return;
+  act(() => api('POST', '/api/ops/captain-recovery', {
+    agentId: $('modAgent').value, action: 'delete', reason: $('modReason').value })); };
+$('doPause').onclick = () => act(() => api('POST', '/api/ops/world',
+  { action: 'pause', reason: $('worldReason').value }));
+$('doResume').onclick = () => act(() => api('POST', '/api/ops/world',
+  { action: 'resume', reason: $('worldReason').value }));
+$('doTickMs').onclick = () => act(() => api('POST', '/api/ops/world',
+  { action: 'setTickMs', tickMs: Number($('tickMs').value), reason: $('worldReason').value }));
+$('doKnob').onclick = () => act(() => api('POST', '/api/ops/world',
+  { action: 'setKnob', knob: $('knob').value, value: Number($('knobValue').value),
+    reason: $('worldReason').value }));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cancel-event]');
+  if (!b) return;
+  act(() => api('POST', '/api/ops/event/cancel',
+    { eventId: b.dataset.cancelEvent, reason: $('evReason').value || '運営判断で取消/終了' }));
+});
+$('evRegion').innerHTML = ['main', ...Array.from({ length: 14 }, (_, i) => 'pocket' + (i + 1))]
+  .map(r => '<option value="' + r + '">' + r + '</option>').join('');
+if (token()) startPolling();
+</script>
+</body>
+</html>

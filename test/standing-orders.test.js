@@ -1,0 +1,60 @@
+'use strict';
+const {spawn}=require('child_process');const fs=require('fs');const os=require('os');const path=require('path');
+const PORT=18792,BASE='http://127.0.0.1:'+PORT,DATA=path.join(os.tmpdir(),'hg-orders-'+process.pid+'.json');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let fail=0;
+const check=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));if(!c)fail++;};
+async function api(m,p,b,t){const r=await fetch(BASE+p,{method:m,headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:b?JSON.stringify(b):undefined});return r.json();}
+(async()=>{try{fs.unlinkSync(DATA)}catch(e){}
+const srv=spawn('node',[path.join(__dirname,'..','server.js')],{env:{...process.env,PORT:String(PORT),HOST:'127.0.0.1',TICK_MS:'40',DATA_FILE:DATA},stdio:'ignore'});
+try{for(let i=0;i<100;i++){try{if((await api('GET','/api/health')).ok)break;}catch(e){}await sleep(100);}
+const j=await api('POST','/api/join',{name:'OrderTest'});const tok=j.token;
+await api('POST','/api/action',{type:'undock'},tok);await sleep(200);
+let obs=await api('GET','/api/observe?compact=1',null,tok);
+const start={cx:obs.chunk.cx,cy:obs.chunk.cy,q:obs.self.q,r:obs.self.r};
+await api('POST','/api/action',{type:'retreatBelowHp',ratio:0.4},tok);await sleep(120);
+await api('POST','/api/action',{type:'moveTo',cx:start.cx,cy:start.cy,q:Math.min(20,start.q+3),r:start.r},tok);
+await sleep(600);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('moveTo arrived & cleared',obs.self.q===Math.min(20,start.q+3)&&!obs.self.standingOrder,JSON.stringify({q:obs.self.q,order:obs.self.standingOrder}));
+check('retreatGuard persists',obs.self.retreatGuard&&obs.self.retreatGuard.ratio===0.4);
+await api('POST','/api/action',{type:'mineUntilFull'},tok);await sleep(1500);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('mineUntilFull active or done with cargo/order state',!!obs.self.standingOrder||/常駐命令完了/.test(obs.self.lastResult.message),obs.self.lastResult.message);
+await api('POST','/api/action',{type:'stopOrder'},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('stopOrder clears both',!obs.self.standingOrder&&!obs.self.retreatGuard);
+// generation-checked stopOrder: stale stop must not clear a newer guard/order
+await api('POST','/api/action',{type:'retreatBelowHp',ratio:0.4},tok);await sleep(150);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+const guardGen1=obs.self.retreatGuard&&obs.self.retreatGuard.generation;
+check('guard exposes generation',Number.isInteger(guardGen1)&&guardGen1>0,JSON.stringify(obs.self.retreatGuard));
+await api('POST','/api/action',{type:'retreatBelowHp',ratio:0.6},tok);await sleep(150);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+const guardGen2=obs.self.retreatGuard.generation;
+check('re-armed guard gets newer generation',guardGen2>guardGen1,guardGen1+'->'+guardGen2);
+await api('POST','/api/action',{type:'stopOrder',target:'guard',generation:guardGen1},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('stale stopOrder no-ops, newer guard stays',!!obs.self.retreatGuard&&obs.self.retreatGuard.generation===guardGen2&&obs.self.retreatGuard.ratio===0.6,JSON.stringify(obs.self.lastResult));
+check('stale result is explicit',obs.self.lastResult.stopOrder&&obs.self.lastResult.stopOrder.noop===true&&obs.self.lastResult.stopOrder.stale.length===1&&obs.self.lastResult.stopOrder.stale[0].currentGeneration===guardGen2,JSON.stringify(obs.self.lastResult.stopOrder));
+await api('POST','/api/action',{type:'moveTo',cx:12,cy:12,q:0,r:12},tok);await sleep(150);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+const orderGen=obs.self.standingOrder&&obs.self.standingOrder.generation;
+check('order exposes generation',Number.isInteger(orderGen)&&orderGen>guardGen2,JSON.stringify(obs.self.standingOrder));
+await api('POST','/api/action',{type:'stopOrder',target:'order',generation:orderGen},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('targeted stop clears only order, guard stays',!obs.self.standingOrder&&!!obs.self.retreatGuard,JSON.stringify(obs.self.lastResult));
+await api('POST','/api/action',{type:'stopOrder',guardGeneration:guardGen1},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('guardGeneration stale also no-ops',!!obs.self.retreatGuard,JSON.stringify(obs.self.lastResult));
+await api('POST','/api/action',{type:'stopOrder',target:'all',orderGeneration:999999,guardGeneration:guardGen2},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('all: matching guard stopped, absent order reported',!obs.self.retreatGuard&&obs.self.lastResult.stopOrder.stopped.length===1&&obs.self.lastResult.stopOrder.absent.includes('order'),JSON.stringify(obs.self.lastResult.stopOrder));
+await api('POST','/api/action',{type:'stopOrder',target:'bogus'},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('invalid target rejected clearly',obs.self.lastResult.ok===false&&/target/.test(obs.self.lastResult.message),obs.self.lastResult.message);
+await api('POST','/api/action',{type:'moveTo',cx:13,cy:12,q:12,r:12},tok);await sleep(150);
+await api('POST','/api/action',{type:'wait'},tok);await sleep(200);
+obs=await api('GET','/api/observe?compact=1',null,tok);
+check('manual action cancels order',!obs.self.standingOrder);
+}finally{srv.kill();try{fs.unlinkSync(DATA)}catch(e){}}
+console.log(fail?'FAILURES '+fail:'ALL PASS');process.exit(fail?1:0);})();
