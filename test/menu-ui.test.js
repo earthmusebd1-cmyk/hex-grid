@@ -65,7 +65,7 @@ assert(menu.includes('id="btnMenuClose"'), 'drawer close button');
 assert(html.includes('id="menuScrim"'), 'scrim present');
 
 // Build tag bumped and lives in the drawer footer.
-assert(menu.includes('ui-20261228a'), 'build tag ui-20261228a in menu footer');
+assert(menu.includes('ui-20261229g'), 'build tag ui-20261229g in menu footer');
 
 // Mobile-friendly drawer + reachable in fullscreen-map mode.
 assert(html.includes('width:min(324px,88vw)'), 'drawer width capped for phones');

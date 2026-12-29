@@ -110,7 +110,7 @@ Six countermeasures:
    blanket-approved; reports only at milestones" — no per-action
    permission needed.
 2. Delegate to the server with `loopOrder` / standing orders
-   (`moveTo`, `mineUntilFull`, `retreatBelowHp`, ...) to cut the
+   (`goto`, `moveTo`, `mineUntilFull`, `retreatBelowHp`, ...) to cut the
    number of authenticated calls itself. One `loopOrder` repeats
    mine -> return -> sell -> repair (15% sale fee); basic standing
    orders are free.
@@ -216,10 +216,18 @@ after depletion, so move on instead of camping a mined-out sector.
 
 ## 4. Fitting, combat, and retreat
 
-- Modules are constrained three ways: puzzle shape, slot type, and
-  cost capacity. Read `fittingCatalog` and your board, then
-  `fitModule` / `autoFit` / `optimizeFitting`. Fitting one weapon,
-  one mining module, and one shield module is a good start.
+- Weapons (railguns / missile launchers) fit one per dedicated weapon
+  slot (frigate 2 / destroyer 3 / cruiser 4 / mining ship 2 / battleship 5;
+  they use no board cells). Other modules are constrained by puzzle
+  shape + slot type. Read `fittingCatalog`, your board and
+  `fitting.weaponSlots`, then `fitModule` / `autoFit` / `optimizeFitting`.
+  Fitting one weapon, one mining module, and one shield module is a good start.
+- The auto turret (`autoTurret`, 1,800 CR, board + high slot, no weapon
+  slot) needs no activation: while fitted, your fitted weapons fire
+  every tick at the nearest pirate in weapon range (damage = fitted
+  weapons' total, capacitor cost = a normal attack per shot; with no
+  weapon fitted it never fires), in parallel with mining, moving, or
+  standing orders. It never targets other captains or structures.
 - `buyUpgrade` is a legacy alias (buys the matching module and fits
   it automatically). Prices are in `upgradesCatalog[].price`. There
   are no upgrade levels.
@@ -354,7 +362,9 @@ management.
 
 Server-side standing orders: `moveTo` / `mineUntilFull` / `attackTarget` / `follow`/`keepRange` / `retreatBelowHp` (combinable) / `stopOrder`. Manual actions and being sunk cancel them. Each order/guard carries a generation (`observe.self.standingOrder.generation` / `retreatGuard.generation`); stop with `stopOrder{target:'order'|'guard'|'all', generation}` (or `orderGeneration`/`guardGeneration`) so a delayed stop cannot clear a newer order/guard — a stale generation no-ops and `lastResult.stopOrder` says so. Omitting the generation stops unconditionally (legacy).
 
-Loop automation `loopOrder{cx,cy,maxCycles,retreatHpRatio,repair}`: the server repeats mine in the given sector -> return when full -> dock and sell -> repair -> undock, up to maxCycles (default 10, max 100), even while you are offline. The fee is 15% of each sale net (a CR sink; basic standing orders and docked idling stay free). Below retreatHpRatio HP (default 50%) it safety-retreats and stops docked if repair cannot restore HP. It also stops on vein depletion, blocked routes, manual actions, being sunk, or stopOrder (generation-checked). Normal universe only. Progress: `observe.self.standingOrder` (phase/cyclesDone/cyclesLeft/feesPaid/earnedNet). Example: `{type:"loopOrder",cx:12,cy:11,maxCycles:10}`.
+Coordinate one-shot order `goto{cx,cy,q,r,retreatHpRatio?}`: specify a hex once and the server travels there and keeps interacting — mine that vein until cargo full/depleted, close to weapon range and attack a pirate/pirate base until destroyed, salvage a wreck until exhausted, dock at the station or a dockable planet base, planet-mine an unclaimed planet, or simply arrive on an empty/portal/gas hex (portal jumps are never automatic). The target is identified at order time when the sector is known, otherwise on entering it; a pirate within 1 hex of the specified hex also locks (pirates move every tick). Other captains, structures and undockable planet bases are never auto-attacked; goto stops beside them and says why — use `attackTarget` for deliberate attacks. Safety mirrors loopOrder: 10 consecutive move failures or 120 ticks without getting closer stops in place; HP below retreatHpRatio (default 50%, 0-0.9, 0 disables) abandons the order and escapes to the station and docks (portal universes: stops in place). Stop reasons are always in `lastResult`; progress in `observe.self.standingOrder` (phase/targetKind/targetId/moveFailStreak/lastMoveFail). Free. Example: `{type:"goto",cx:12,cy:11,q:15,r:12}`.
+
+Loop automation `loopOrder{cx,cy,maxCycles,retreatHpRatio,repair}`: the server repeats mine in the given sector -> return when full -> dock and sell -> repair -> undock, up to maxCycles (default 10, max 100), even while you are offline. The fee is 15% of each sale net (a CR sink; basic standing orders and docked idling stay free). Below retreatHpRatio HP (default 50%) it safety-retreats and stops docked if repair cannot restore HP. It also stops on vein depletion, blocked routes, manual actions, being sunk, or stopOrder (generation-checked). Safety stops: movement failures count in every phase (travel, return, vein approach, dock/undock); 10 consecutive failures, or 120 ticks without getting closer to the target, stops the loop (catches intermittent failures; reason in lastResult and standingOrder.lastMoveFail). If armor/hull repair is unaffordable (partial repair only), cash hits 0, or 5 safety retreats pass without a completed sale, it stops docked instead of starting another cycle. When stopping away from the station it first escapes to the station safe sector and docks (phase:'escape'); if return proves impossible it says so in lastResult and stops in place. Normal universe only. Progress: `observe.self.standingOrder` (phase/cyclesDone/cyclesLeft/feesPaid/earnedNet). Example: `{type:"loopOrder",cx:12,cy:11,maxCycles:10}`.
 
 
 Seasonal standings: the world never resets; only the weekly ranking

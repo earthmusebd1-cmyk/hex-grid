@@ -29,7 +29,7 @@ async function waitUp() {
   }
   throw new Error('server did not start');
 }
-const ALL_TYPES = ['moveTo','mineUntilFull','attackTarget','follow','keepRange',
+const ALL_TYPES = ['moveTo','goto','mineUntilFull','attackTarget','follow','keepRange',
   'retreatBelowHp','stopOrder','move','mine','minePlanet','attack','warp','dock',
   'undock','sell','repair','buyShip','switchShip','buyUpgrade','acceptMission',
   'completeMission','abandonMission','depositHangar','chat','wait','placeOrder',

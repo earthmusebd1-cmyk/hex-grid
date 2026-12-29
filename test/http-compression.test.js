@@ -91,7 +91,7 @@ async function waitUp() {
     check('index gzip + build tag',
       r.headers['content-encoding'] === 'gzip'
       && Number(r.headers['content-length']) === r.body.length
-      && zlib.gunzipSync(r.body).toString().includes('ui-20261228a'));
+      && zlib.gunzipSync(r.body).toString().includes('ui-20261229g'));
 
     // OPTIONS 204 has no body (was "{}" on a 204)
     r = await raw('OPTIONS', '/api/state');

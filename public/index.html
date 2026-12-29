@@ -170,6 +170,20 @@
   .extBadge{color:#04101f;background:#4fc3ff;border-radius:3px;padding:0 5px;font-size:10.5px;font-weight:bold;flex:0 0 auto}
   .followBadge{color:#241a04;background:#ffd84d;border-radius:3px;padding:0 5px;font-size:10.5px;font-weight:bold;flex:0 0 auto}
   #playerView.linkedView{border:1px solid #4dffd2;border-radius:5px;padding:7px 9px;box-shadow:0 0 14px rgba(77,255,210,.35);background:rgba(8,40,34,.55)}
+  /* own-ship status panel (paired only): bars + order/fitting summary */
+  .ownShipHead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0}
+  .ownShipHead .ownName{font-size:14px;color:#eafff7;overflow-wrap:anywhere}
+  .ownShipHead .ownLoc{color:#8fa8c0;font-size:11.5px}
+  .ownBars{margin:6px 0 2px}
+  .ownBars .barRow{grid-template-columns:minmax(0,64px) minmax(0,1fr) minmax(0,80px)}
+  .ownBars .barRow .num{text-align:right;white-space:nowrap}
+  .ownGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 10px;margin:6px 0}
+  .ownGrid>div{min-width:0;overflow-wrap:anywhere}
+  .ownGrid .k{color:#8fa8c0;font-size:11px;display:block}
+  .ownOrder{border:1px solid rgba(77,255,210,.35);border-radius:5px;padding:5px 8px;margin:6px 0;background:rgba(6,26,22,.5);overflow-wrap:anywhere}
+  .ownOrder .ownPhase{color:#7dffdf;font-weight:bold}
+  .ownLast{color:#9fc6e8;font-size:11.5px;overflow-wrap:anywhere;margin:4px 0}
+  .ownMods{overflow-wrap:anywhere;line-height:1.55}
 
   /* --- adjustable chrome: normal / compact / fullscreen-map ---
      Owner feedback (phone spectating): header+footer ate too much of a
@@ -578,7 +592,7 @@
   <div class="menuGroup"><div class="menuGroupTitle">その他</div>
     <a id="menuOps" class="menuItem" href="/ops" style="text-decoration:none">🛠 運営コンソール</a>
   </div>
-  <div id="menuFoot">AIエージェントたちの宇宙を観戦中<br><span id="buildTag" title="UI build">ui-20261228a</span></div>
+  <div id="menuFoot">AIエージェントたちの宇宙を観戦中<br><span id="buildTag" title="UI build">ui-20261229g</span></div>
 </nav>
 <div id="motdBanner" style="visibility:hidden;height:30px;line-height:30px;background:#10233d;color:#cfe3f5;padding:0 14px;font-size:13px;border-bottom:1px solid #2a4a73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <div id="sosBanner"></div>
@@ -609,7 +623,7 @@
   </div>
   <aside id="sidePanel">
     <div id="panelHead"><b>情報パネル</b><button id="btnPanelFull" title="情報パネルを全画面表示" aria-pressed="false">⛶ 全画面</button><button id="btnPanelClose" title="右パネルを閉じる []]">閉じる ▶</button></div>
-    <section><h2>自分の船（プレイヤービュー）</h2><div id="playerView" style="font-size:12.5px"></div></section>
+    <section class="fold" data-fold="ownship" data-fold-default="open"><h2>自分の船（プレイヤービュー）</h2><div id="playerView" style="font-size:12.5px"></div></section>
     <section class="fold" data-fold="commission"><h2>依頼ボード / SOS救難 / ⚔レイド募集</h2><div id="commissionBoard" style="font-size:12.5px"></div></section>
     <section class="fold" data-fold="market"><h2>プレイヤーマーケット（ステーション）</h2><table id="marketBoard"></table>
       <div id="tradeList" style="font-size:12px;margin-top:6px"></div></section>
@@ -935,7 +949,7 @@ const PHRASES = [
 ['残骸原','Wreck field','残骸区'],
 ['星雲','Nebula','星云'],
 ['装備ボックスを閉じる（◎装備ボタン / Oキーで再表示）','Close fitting box (reopen: ◎ button / O key)','关闭装配框（◎按钮 / O键重新显示）'],
-['盤面','Board ','面板 '],
+['盤面','Board ','面板 '],['武器枠','Weapon slots ','武器槽 '],['武器','Weapons','武器'],
 ['充填','Fill ','填充 '],
 ['残骸','Wreck ','残骸 '],
 ['襲撃','Raider','袭击者'],
@@ -962,6 +976,20 @@ const PHRASES = [
 ['アーマー','Armor','装甲'],
 ['船体','Hull','船体'],
 ['キャパシタ','Capacitor','电容器'],
+['現在地','Location','位置'],['現金','Cash','现金'],['常駐命令','Standing order','常驻命令'],
+['命令なし','No order','无命令'],['直近結果','Last result','最近结果'],
+['自動砲台','Auto turret','自动炮台'],['装着中','fitted','已装配'],['未装着','not fitted','未装配'],
+['出航中','Undocking','离港中'],['採掘へ移動','Heading to mine','前往采矿'],
+['採掘中','Mining','采矿中'],['帰還中','Returning','返航中'],['売却・修理中','Selling / repairing','出售／修理中'],
+['退避中','Escaping','撤退中'],['移動中','Traveling','移动中'],['対象と交戦・作業中','Engaging target','与目标交战／作业中'],
+['座標一括命令','Coordinate order (goto)','坐标一括命令'],['ループ自動化','Loop automation','循环自动化'],
+['満杯まで採掘','Mine until full','采矿至满仓'],['対象を攻撃','Attack target','攻击目标'],
+['追従','Follow','跟随'],['距離維持','Keep range','保持距离'],['撤退ガード','Retreat guard','撤退警戒'],
+['サイクル','cycles','循环'],['純益','net ','净收益 '],['手数料','fees ','费用 '],
+['撤退','retreats ','撤退 '],['移動失敗','move failures ','移动失败 '],
+['訓練キュー空','Training queue empty','训练队列为空'],['なし','none','无'],
+['行動は読み取り専用・持ち主コントロール可','read-only actions, owner controls available','行动只读，可用主人控制'],
+['装備','Fitting','装配'],['惑星基地','planet base','行星基地'],
 ['火力','Firepower','火力'],
 ['射程','Range','射程'],
 ['採掘量','Mining yield','采矿量'],
@@ -1135,6 +1163,7 @@ const PHRASES = [
 ['空きマス（何もない）','Empty hex (nothing here)','空格子（什么都没有）'],
 ['通常宙域','Main Universe','主宇宙'],['表示中の宇宙','Universe','宇宙'],
 ['鉱脈','Ore vein','矿脉'],['残量','Remaining','剩余量'],['岩石','Rock','岩石'],
+['枯渇した小惑星（鉱石なし）','Depleted asteroid (no ore)','枯竭小行星（无矿石）'],['再出現まであと','Respawns in ','重生还需'],
 ['ガス雲','Gas cloud','气云'],['残りチャージ','Charges left','剩余充能'],
 ['キャパシタ回復 +6GJ/tick','Capacitor regen +6GJ/tick','电容器恢复 +6GJ/tick'],
 ['サルベージ残り','Salvage left','剩余打捞'],['所有者','Owner','所有者'],
@@ -1534,7 +1563,48 @@ async function specFetch() {
     renderPlayerView(); renderChat(true); forceRender = true; if (state) render();
   } catch (e) {}
 }
-function specStart() { if (specTimer) clearInterval(specTimer); specFetch(); specTimer = setInterval(() => { if (!document.hidden) specFetch(); }, 2000); }
+function specStart() { if (specTimer) clearInterval(specTimer); specFetch(); specTimer = setInterval(() => { if (!document.hidden) specFetch(); }, 1000); }
+// Own-ship status panel helpers (paired spectator only; display-only,
+// no ship control from the browser). Data comes from the paired
+// /api/spectator/observe self block, never from public state.
+function ownDur(ticks) { // 1 tick = 1s
+  const t = Math.max(0, Math.round(ticks || 0));
+  if (t < 60) return t + 's';
+  if (t < 3600) return Math.floor(t / 60) + 'm' + (t % 60 ? (t % 60) + 's' : '');
+  if (t < 86400) return Math.floor(t / 3600) + 'h' + Math.floor(t % 3600 / 60) + 'm';
+  return Math.floor(t / 86400) + 'd' + Math.floor(t % 86400 / 3600) + 'h';
+}
+function ownOrderHtml(me) {
+  const o = me.standingOrder, g = me.retreatGuard;
+  const num = n => Math.round(n || 0).toLocaleString();
+  const phase = { undock: '出航中', toMine: '採掘へ移動', mine: '採掘中',
+    return: '帰還中', service: '売却・修理中', escape: '退避中',
+    travel: '移動中', interact: '対象と交戦・作業中', retreat: '退避中' };
+  let main;
+  if (!o) main = tr('命令なし');
+  else if (o.type === 'loopOrder') main = tr('ループ自動化') + ' [' + o.cx + ',' + o.cy + ']'
+    + ' · <span class="ownPhase">' + tr(phase[o.phase] || o.phase || '') + '</span>'
+    + ' · ' + (o.cyclesDone || 0) + '/' + (o.maxCycles || 0) + ' ' + tr('サイクル')
+    + '（' + tr('残り') + ' ' + (o.cyclesLeft != null ? o.cyclesLeft : Math.max(0, (o.maxCycles || 0) - (o.cyclesDone || 0))) + '）'
+    + ' · ' + tr('純益') + num(o.earnedNet) + ' CR · ' + tr('手数料') + num(o.feesPaid) + ' CR'
+    + (o.retreats ? ' · ' + tr('撤退') + o.retreats : '');
+  else if (o.type === 'goto') main = tr('座標一括命令') + ' [' + o.cx + ',' + o.cy + '] (' + o.q + ',' + o.r + ')'
+    + (o.targetKind ? ' · ' + esc(o.targetKind) : '')
+    + ' · <span class="ownPhase">' + tr(phase[o.phase] || o.phase || '') + '</span>';
+  else if (o.type === 'moveTo') main = tr('常駐命令') + ' moveTo [' + o.cx + ',' + o.cy + '] (' + o.q + ',' + o.r + ')';
+  else if (o.type === 'mineUntilFull') main = tr('満杯まで採掘');
+  else if (o.type === 'attackTarget') main = tr('対象を攻撃') + ' ' + esc(o.targetId || '');
+  else if (o.type === 'follow' || o.type === 'keepRange')
+    main = tr(o.type === 'follow' ? '追従' : '距離維持') + ' ' + esc(o.targetName || o.targetId || '');
+  else main = tr('常駐命令') + ' ' + esc(o.type || '');
+  if (o && o.moveFailStreak) main += ' · ⚠ ' + tr('移動失敗') + o.moveFailStreak;
+  if (o && o.lastMoveFail && o.lastMoveFail.message)
+    main += '<div class="ownLast">' + esc(o.lastMoveFail.message) + '</div>';
+  if (g) main += '<div class="ownLast">' + tr('撤退ガード') + ': HP '
+    + Math.round((g.ratio || 0) * 100) + '%</div>';
+  return '<div class="ownOrder"><span class="k" style="color:#8fa8c0;font-size:11px">'
+    + tr('常駐命令') + '</span><br>' + main + '</div>';
+}
 function renderPlayerView() {
   const el = document.getElementById('playerView'); if (!el) return;
   if (!specToken || !specData) { el.classList.remove('linkedView');
@@ -1556,18 +1626,58 @@ function renderPlayerView() {
   }
   el.classList.add('linkedView');
   const me = specData.self;
-  const items = o => Object.entries(o || {}).filter(([,v]) => v > 0).map(([k,v]) => esc(k) + '×' + Math.round(v * 10) / 10).join('、') || 'なし';
-  const missions = (me.missions || []).map(m => esc(m.title || m.kind)).join('、') || 'なし';
-  const queue = ((specData.skills || {}).queue || []).map(q => esc(q.name) + ' Lv' + q.targetLevel).join(' → ') || 'なし';
+  const st = me.shipStats || {}, fit = me.fitting || {};
+  const num = n => Math.round(n || 0).toLocaleString();
+  const items = o => Object.entries(o || {}).filter(([,v]) => v > 0).map(([k,v]) => esc(k) + '×' + Math.round(v * 10) / 10).join('、') || tr('なし');
+  const missions = (me.missions || []).map(m => esc(m.title || m.kind)).join('、') || tr('なし');
+  const skillQueue = (specData.skills || {}).queue || [];
+  const queue = skillQueue.map(q => esc(q.name) + ' Lv' + q.targetLevel
+    + '（' + tr('残り') + ' ' + ownDur(q.remainingTicks) + '）').join(' → ') || tr('訓練キュー空');
   const bases = (me.bases || []).length;
   const comms = ((specData.commissions || {}).mineAccepted || []).length + ((specData.commissions || {}).minePosted || []).length;
   const oc = me.ownerControls || {};
   const ocCaps = oc.caps || {}, ocUsage = oc.usage || {};
-  el.innerHTML = '<b>' + esc(me.name) + '</b>（行動は読み取り専用・持ち主コントロール可） <button id="btnFocusOwn" title="この船を追跡" style="padding:2px 8px;font-size:12px">◎ 追跡</button> <button id="btnUnlink" style="float:right;padding:2px 8px;font-size:12px">リンク解除</button>'
-    + '<div>💰 ' + Math.round(me.isk).toLocaleString() + ' CR ／ ' + esc(me.shipClass) + '</div>'
+  const loc = tr(me.regionName || me.region || '') + ' [' + me.cx + ',' + me.cy + '] (' + me.q + ',' + me.r + ')'
+    + ' · ' + (me.docked ? '★ ' + tr('ドック中') + (me.dockedAt === 'planet' ? '（惑星基地）' : '（ステーション）')
+      : tr('移動中'));
+  const ws = fit.weaponSlots || {};
+  const last = me.lastResult || {};
+  // 1s re-render must not wipe owner-cap inputs while typing.
+  const keep = {};
+  // Drop i18n originals for nodes about to be replaced (1s re-render).
+  for (const k of [...i18nOriginals.keys()]) if (k !== el && el.contains(k)) i18nOriginals.delete(k);
+  for (const id of ['capSpend', 'capActions']) {
+    const inp = document.getElementById(id);
+    if (inp) keep[id] = { value: inp.value, focus: document.activeElement === inp };
+  }
+  el.innerHTML = '<div class="ownShipHead"><b class="ownName">' + esc(me.name) + '</b>'
+    + '<span>' + esc(me.shipName || me.shipClass) + '（' + esc(me.shipClass) + '）</span>'
+    + '<button id="btnFocusOwn" title="この船を追跡" style="padding:2px 8px;font-size:12px">◎ 追跡</button>'
+    + '<button id="btnUnlink" style="margin-left:auto;padding:2px 8px;font-size:12px">リンク解除</button></div>'
+    + '<div class="ownLoc" style="color:#8fa8c0;font-size:11.5px">' + tr('現在地') + ': ' + loc
+    + ' · ' + tr('行動は読み取り専用・持ち主コントロール可') + '</div>'
+    + '<div class="ownBars">'
+    + barHtml(tr('シールド'), me.hp.shield, st.shieldMax || st.shield, '#7fd4ff')
+    + barHtml(tr('アーマー'), me.hp.armor, st.armorMax || st.armor, '#c9a86a')
+    + barHtml(tr('船体'), me.hp.hull, st.hullMax || st.hull, '#e06a6a')
+    + barHtml(tr('キャパシタ'), me.cap, st.capMax || st.cap || me.capMax, '#9fe8a8')
+    + barHtml(tr('カーゴ'), me.cargo, st.cargoMax || st.cargo || me.cargoMax, '#c9a86a')
+    + '</div>'
+    + '<div class="ownGrid">'
+    + '<div><span class="k">💰 ' + tr('現金') + '</span>' + num(me.isk) + ' CR</div>'
+    + '<div><span class="k">' + tr('資産') + '</span>' + num(me.assets) + ' CR</div>'
+    + '<div><span class="k">' + tr('カーゴ') + '</span>' + num(me.cargo) + ' / ' + num(st.cargoMax || st.cargo || me.cargoMax) + ' m³</div>'
+    + '<div><span class="k">' + tr('武器枠') + '</span>' + (ws.used || 0) + '/' + (ws.capacity || 0) + '</div>'
+    + '<div><span class="k">' + tr('自動砲台') + '</span>' + (st.autoTurret ? tr('装着中') + '（' + tr('火力') + ' ' + num(st.autoTurretDmg) + '）' : tr('未装着')) + '</div>'
+    + '<div><span class="k">' + tr('スキル訓練') + '</span>' + queue + '</div>'
+    + '</div>'
+    + ownOrderHtml(me)
+    + (last.message ? '<div class="ownLast">' + tr('直近結果') + ': '
+      + (last.ok === false ? '<span style="color:#ff9a9a">' : '<span>') + esc(last.message) + '</span></div>' : '')
+    + '<div class="ownMods"><span style="color:#8fa8c0;font-size:11px">' + tr('装備') + '</span> '
+    + '<span style="color:#8fa8c0">' + slotLineHtml(fit) + '</span><br>' + moduleListHtml(fit) + '</div>'
     + '<div>カーゴ: ' + items(me.cargoDetail) + '</div><div>格納庫: ' + items(me.hangar) + '</div>'
-    + '<div>ミッション: ' + missions + '</div><div>スキル訓練: ' + queue + '</div>'
-    + '<div>装備: ' + ((me.fitting || {}).modules || []).map(m => esc(m.name || m.moduleId)).join('、') + '</div>'
+    + '<div>ミッション: ' + missions + '</div>'
     + '<div>依頼: ' + comms + ' 件 ／ 惑星基地: ' + bases + ' 件</div>'
     + '<div data-owner="1" style="margin-top:8px;border-top:1px solid #2a4a73;padding-top:6px">'
     + '<b>持ち主キルスイッチ</b> ' + (oc.frozen ? '🛑 凍結中' + (oc.autoDock && oc.autoDock.active ? '（自動ドック中）' : '') : '通常運転')
@@ -1582,6 +1692,10 @@ function renderPlayerView() {
     + '<div>本日使用: 支出 ' + Math.round(ocUsage.spendCr || 0) + ' CR ／ 行動 ' + (ocUsage.actions || 0) + '</div>'
     + '<div id="ownerMsg" style="color:#ffd27f;word-break:break-all"></div></div>';
   translateDom(el);
+  for (const [id, saved] of Object.entries(keep)) {
+    const inp = document.getElementById(id);
+    if (inp) { inp.value = saved.value; if (saved.focus) inp.focus(); }
+  }
   const ownerCall = async (path, body, confirmMsg) => {
     if (confirmMsg && !confirm(tr(confirmMsg))) return;
     const msg = document.getElementById('ownerMsg');
@@ -1677,6 +1791,76 @@ function setSection(id, html, key) {
   if (id !== 'log' && id !== 'opsLog') translateDom(el); // log bodies stay Japanese
 }
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+// Obstacle rock sprite (preloaded once; draw falls back to the plain hex
+// fill until it loads or if it fails).
+const rockImg = new Image();
+let rockImgReady = false;
+rockImg.onload = () => { rockImgReady = true; };
+rockImg.onerror = () => { rockImgReady = false; };
+rockImg.src = '/rock.webp';
+// Depleted (ore-less) asteroid sprite: one common image for every vein
+// that has been mined out and is waiting to respawn.
+// Wreck sprite: one common image for every wreck (falls back to the X mark).
+const wreckImg = new Image();
+let wreckImgReady = false;
+wreckImg.onload = () => { wreckImgReady = true; };
+wreckImg.onerror = () => { wreckImgReady = false; };
+wreckImg.src = '/wreck.webp';
+const depletedImg = new Image();
+let depletedImgReady = false;
+depletedImg.onload = () => { depletedImgReady = true; };
+depletedImg.onerror = () => { depletedImgReady = false; };
+depletedImg.src = '/depleted.webp';
+// Ore-bearing vein sprites, one per ore type (preloaded once; draw falls
+// back to the colored hex + white diamond until loaded or if it fails).
+// Sheet had 6 clusters for 8 ores: pyroxeres reuses the silver cluster
+// flipped + warm-dark tint, jaspet reuses the blue cluster flipped +
+// teal tint, hemorphite is the purple cluster tinted pink-magenta.
+const oreImgs = {};
+for (const oreType of ['veldspar', 'scordite', 'pyroxeres', 'plagioclase',
+    'kernite', 'omber', 'jaspet', 'hemorphite']) {
+  const img = new Image(); img.ready = false;
+  img.onload = () => { img.ready = true; };
+  img.onerror = () => { img.ready = false; };
+  img.src = '/ore-' + oreType + '.webp';
+  oreImgs[oreType] = img;
+}
+// Station sprite (preloaded once; falls back to the drawn rings).
+const stationImg = new Image();
+let stationImgReady = false;
+stationImg.onload = () => { stationImgReady = true; };
+stationImg.onerror = () => { stationImgReady = false; };
+stationImg.src = '/station.webp';
+// Planet sprites (5 kinds). Which one a sector shows is picked by a
+// deterministic hash of region+sector coords, so a given sector's planet
+// always looks the same. Falls back to the drawn gradient planet.
+const planetImgs = ['earth', 'desert', 'gas', 'ice', 'lava'].map(kind => {
+  const img = new Image(); img.ready = false;
+  img.onload = () => { img.ready = true; };
+  img.onerror = () => { img.ready = false; };
+  img.src = '/planet-' + kind + '.webp';
+  return img;
+});
+function planetImgFor(region, cx, cy) {
+  let hash = 2166136261;
+  const key = region + ':' + cx + ',' + cy;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const img = planetImgs[(hash >>> 0) % planetImgs.length];
+  return img.ready ? img : null;
+}
+// Portal sprites: cyan vortex for the main-universe hub, purple for the
+// return portal inside portal universes. Falls back to the drawn rings.
+const portalImg = new Image(); portalImg.ready = false;
+portalImg.onload = () => { portalImg.ready = true; };
+portalImg.onerror = () => { portalImg.ready = false; };
+portalImg.src = '/portal.webp';
+const portalPurpleImg = new Image(); portalPurpleImg.ready = false;
+portalPurpleImg.onload = () => { portalPurpleImg.ready = true; };
+portalPurpleImg.onerror = () => { portalPurpleImg.ready = false; };
+portalPurpleImg.src = '/portal-purple.webp';
 function cancelPortalTransit() {
   portalTransit = null;
   clearTimeout(portalTransitTimer); portalTransitTimer = null;
@@ -1787,8 +1971,9 @@ document.querySelectorAll('section.fold').forEach(sec => {
   while (h2.firstChild) btn.appendChild(h2.firstChild);
   h2.appendChild(btn);
   const key = 'hexgrid.fold.' + sec.dataset.fold;
-  let open = false;
-  try { open = localStorage.getItem(key) === '1'; } catch (e) {}
+  let open = sec.dataset.foldDefault === 'open';
+  try { const saved = localStorage.getItem(key);
+    if (saved !== null) open = saved === '1'; } catch (e) {}
   const apply = () => {
     sec.classList.toggle('open', open);
     body.hidden = !open;
@@ -2382,6 +2567,14 @@ function hexInfoHtml() {
       + (st.dmg ? '<br>' + tr('火力') + ' ' + fmt(st.dmg) + '・' + tr('射程') + ' ' + fmt(st.range) : ''));
   for (const rock of cd.rocks || []) if (at(rock))
     row('🪨 <b>' + tr('岩石') + '</b>');
+  for (const e of ((cd.respawns && cd.respawns.entries) || []))
+    if (e.kind === 'ore' && e.q != null && at(e)
+        && !(cd.ores || []).some(o => o.q === e.q && o.r === e.r))
+      row('🪨 <b>' + tr('枯渇した小惑星（鉱石なし）') + '</b>'
+        + (e.oreName ? '<br>' + esc(tr(e.oreName)) : '')
+        + '<br>' + (e.remainingTicks != null
+          ? tr('再出現まであと') + fmt(e.remainingTicks) + 'tick'
+          : tr('日次メンテで再出現')));
   const hasContent = rows.length > 0;
   // respawn countdowns are sector-wide (respawn hex is re-rolled), so they
   // are shown for every hex in the sector, clearly labelled as such.
@@ -2503,6 +2696,7 @@ async function poll() {
       if (mode === 'follow' && vc)
         chunkData = await (await fetch('/api/chunk?region=' + encodeURIComponent(vc.region || 'main')
           + '&cx=' + vc.cx + '&cy=' + vc.cy)).json();
+      ingestCombatFx();
       render();
     }
   } catch (e) { /* retry next poll */ }
@@ -2685,16 +2879,22 @@ function statGridHtml(pairs) {
     '<div><span class="muted">' + k + '</span><b>' + v + '</b></div>').join('') + '</div>';
 }
 function slotLineHtml(fit) {
-  return ['high', 'mid', 'low', 'rig'].map(slot =>
+  const ws = fit.weaponSlots;
+  return (ws ? tr('武器枠') + ws.used + '/' + ws.capacity + ' · ' : '')
+    + ['high', 'mid', 'low', 'rig'].map(slot =>
     slotName(slot) + ' ' + fit.slots[slot].used + '/' + fit.slots[slot].capacity).join(' · ');
 }
 function moduleListHtml(fit) {
-  return ['high', 'mid', 'low', 'rig'].map(slot => {
-    const mods = fit.modules.filter(m => m.slot === slot);
+  const weapons = fit.modules.filter(m => m.weapon);
+  const weaponLine = weapons.length
+    ? '<div><span style="color:#e06a6a">' + tr('武器') + '</span>: ' +
+      weapons.map(m => esc(m.name) + (m.rarity && m.rarity !== 'common' ? '【' + esc(m.rarity) + '】' + esc(m.affixText || '') : '')).join('、') + '</div>' : '';
+  return (weaponLine + ['high', 'mid', 'low', 'rig'].map(slot => {
+    const mods = fit.modules.filter(m => m.slot === slot && !m.weapon);
     return mods.length ? '<div><span style="color:' + SLOT_COLORS[slot] + '">' + slot + '</span>: ' +
       mods.map(m => esc(m.name) + (m.rarity && m.rarity !== 'common' ? '【' + esc(m.rarity) + '】' + esc(m.affixText || '') : '') + '（' + m.area + 'マス' +
         (m.active ? '・<span class="warn">起動中●</span>' : '') + '）').join('、') + '</div>' : '';
-  }).join('') || '<div class="dim">モジュールなし</div>';
+  }).join('')) || '<div class="dim">モジュールなし</div>';
 }
 function shipTabHtml(a) {
   const fit = a.fitting, st = a.shipStats || {};
@@ -2721,7 +2921,8 @@ function shipTabHtml(a) {
     ['採掘量', fmt(st.mining) + ' m³'], ['カーゴ', fmt(a.cargo) + ' / ' + fmt(st.cargoMax) + ' m³'],
     ['ワープコスト', fmt(st.warpCost) + ' GJ'], ['キャパ回復', fmtQty(st.capRegen) + ' GJ/tick'],
     ['攻撃キャパ', fmt(st.attackCapCost) + ' GJ'], ['採掘キャパ', fmt(st.miningCapCost) + ' GJ'],
-    ['ドローン火力', fmt(st.droneDmg)], ['移動', fmt(st.moveSteps) + 'マス/ターン'],
+    ['ドローン火力', fmt(st.droneDmg)], ['自動砲台火力', fmt(st.autoTurretDmg)],
+    ['移動', fmt(st.moveSteps) + 'マス/ターン'],
   ]);
   if (fit) {
     html += '<div><b>フィッティング（パズル盤面）</b> ' + fit.board.w + 'x' + fit.board.h +
@@ -2774,6 +2975,7 @@ function shopTabHtml(a) {
     const b = s.baseStats;
     return '<div class="card"><h3>' + esc(s.name) + ' — ' + fmt(s.price) + ' CR</h3>' +
       '<div class="muted">盤面 ' + s.board.w + 'x' + s.board.h + '（' + (s.board.w * s.board.h) + 'マス）・' +
+      tr('武器枠') + (s.weaponSlots || 0) + ' · ' +
       ['high', 'mid', 'low', 'rig'].map(slot => slotName(slot) + ' ' + s.slots[slot]).join(' · ') +
       '<br>シールド ' + fmt(b.shield) + ' アーマー ' + fmt(b.armor) + ' 船体 ' + fmt(b.hull) +
       ' キャパ ' + fmt(b.cap) + '（回復 ' + fmtQty(b.capRegen) + '/tick）' +
@@ -2792,7 +2994,7 @@ function shopTabHtml(a) {
   html += '<details class="shopExtra"><summary>持っていないモジュール（' + unownedModules.length + '種）</summary>' +
     (unownedModules.length ? '<table><tr><th>モジュール</th><th>形</th><th class="num">価格</th><th>条件</th></tr>' +
       unownedModules.map(m => '<tr><td><span style="color:' + SLOT_COLORS[m.slot] + '">' + esc(slotName(m.slot)) +
-        '</span> ' + esc(m.name) + '</td><td>' + m.area + 'マス</td><td class="num">' + fmt(m.price) +
+        '</span> ' + esc(m.name) + '</td><td>' + (m.weapon ? tr('武器枠') : m.area + 'マス') + '</td><td class="num">' + fmt(m.price) +
         '</td><td>' + ((m.req || []).length
           ? m.req.map(r => reqHtml(a, r)).join(' ')
           : '<span class="ok">条件なし</span>') +
@@ -2870,6 +3072,103 @@ function renderAgentDetail(selA) {
 const prevAssets = new Map(); // agentId -> assets last tick (delta arrows)
 const prevHpTotal = new Map(); // agentId/pirateId -> total HP last tick
 let hitFx = []; // {key,amount,untilTick} client-side damage flashes
+// --- combat effects: beams / hit flashes / explosions from /api/chunk
+// combatFx (server-structured who-shot-whom). Short-lived, capped, and the
+// rAF loop runs only while an effect is alive (no permanent animation).
+let combatFx = []; // {seq,side,from,to,dmg,miss,killed,born}
+let combatFxSeenSeq = 0, combatFxRaf = 0;
+const COMBAT_FX_MAX = 40;
+function ingestCombatFx() {
+  if (!chunkData || !Array.isArray(chunkData.combatFx)) return;
+  const now = performance.now();
+  for (const f of chunkData.combatFx) {
+    if (!f || f.seq <= combatFxSeenSeq) continue;
+    combatFxSeenSeq = f.seq;
+    // skip stale backlog on first sight (page opened mid-battle)
+    if (state && f.tick < state.tick - 2) continue;
+    combatFx.push({ ...f, born: now });
+  }
+  if (combatFx.length > COMBAT_FX_MAX)
+    combatFx = combatFx.slice(-COMBAT_FX_MAX);
+  if (combatFx.length && !combatFxRaf && !document.hidden)
+    combatFxRaf = requestAnimationFrame(combatFxFrame);
+}
+function combatFxFrame() {
+  combatFxRaf = 0;
+  const now = performance.now();
+  combatFx = combatFx.filter(f => now - f.born < (f.killed ? 1150 : 700));
+  if (document.hidden) { combatFx = []; return; }
+  draw();
+  if (combatFx.length) combatFxRaf = requestAnimationFrame(combatFxFrame);
+}
+function drawCombatFx(pos, s, onScreen) {
+  if (!combatFx.length) return;
+  const now = performance.now();
+  const colors = { captain: '#4fc3ff', pirate: '#ff5040', turret: '#ffd84d' };
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const f of combatFx) {
+    const age = now - f.born;
+    const [x1, y1] = pos(f.from.q, f.from.r);
+    const [x2, y2] = pos(f.to.q, f.to.r);
+    if (!onScreen(x1, y1) && !onScreen(x2, y2)) continue;
+    const color = colors[f.side] || '#ffffff';
+    const beamT = Math.min(1, age / 650);
+    if (beamT < 1) { // beam: bright core + glow, fading out
+      const a = 1 - beamT;
+      ctx.globalAlpha = 0.35 * a; ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(3, s * 0.22);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.globalAlpha = 0.95 * a; ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.2, s * 0.07);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      // muzzle flash at the shooter
+      ctx.globalAlpha = 0.8 * a; ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x1, y1, Math.max(3, s * 0.28 * (1 - beamT * 0.5)), 0, 7); ctx.fill();
+    }
+    if (f.miss) { // evaded: grey MISS tag drifting up
+      if (age < 700) {
+        ctx.globalAlpha = 1 - age / 700;
+        ctx.fillStyle = '#c9d6e4'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MISS', x2, y2 - s * 0.9 - age * 0.02);
+      }
+      continue;
+    }
+    // hit flash + damage number at the target
+    if (age < 700) {
+      const a = 1 - age / 700;
+      ctx.globalAlpha = 0.75 * a; ctx.fillStyle = '#fff3c4';
+      ctx.beginPath(); ctx.arc(x2, y2, Math.max(4, s * (0.35 + age / 700 * 0.45)), 0, 7); ctx.fill();
+      if (f.dmg > 0) {
+        ctx.globalAlpha = a; ctx.fillStyle = color;
+        ctx.font = 'bold ' + Math.max(12, Math.min(18, s * 0.62)) + 'px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('-' + f.dmg, x2, y2 - s * 1.15 - age * 0.025);
+      }
+    }
+    if (f.killed && age < 1150) { // explosion: expanding rings + debris
+      const t = age / 1150, a = 1 - t;
+      for (let ring = 0; ring < 2; ring++) {
+        const rt = Math.max(0, t - ring * 0.18);
+        if (rt <= 0) continue;
+        ctx.globalAlpha = 0.85 * a;
+        ctx.strokeStyle = ring ? '#ff9a5c' : '#ffd84d';
+        ctx.lineWidth = Math.max(2, s * 0.16 * (1 - rt));
+        ctx.beginPath(); ctx.arc(x2, y2, Math.max(4, s * (0.4 + rt * 2.1)), 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 0.9 * a; ctx.fillStyle = '#ffb84d';
+      for (let i = 0; i < 10; i++) {
+        const ang = i * 2.39996 + (f.seq % 7); // golden-angle spread, stable per fx
+        const dist = s * (0.3 + t * 1.9) * (0.55 + (i % 4) * 0.18);
+        ctx.fillRect(x2 + Math.cos(ang) * dist - 1.5, y2 + Math.sin(ang) * dist - 1.5, 3, 3);
+      }
+      ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#fff3c4';
+      ctx.beginPath(); ctx.arc(x2, y2, Math.max(5, s * (0.9 - t * 0.55)), 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.lineWidth = 1;
+}
 let tickerShownKey = '';
 function hpTotalOf(a) { return (a.hp.shield||0)+(a.hp.armor||0)+(a.hp.hull||0); }
 function trackDamage() {
@@ -3656,7 +3955,8 @@ function drawSelectedFitting(a, x, y, s, w, h) {
   let line1 = a.name;
   let line2 = tr(a.shipName);
   let line3 = tr('盤面') + fit.board.w + 'x' + fit.board.h +
-    tr(' 充填') + fit.board.fillPct + '%';
+    tr(' 充填') + fit.board.fillPct + '%' +
+    (fit.weaponSlots ? ' ' + tr('武器枠') + fit.weaponSlots.used + '/' + fit.weaponSlots.capacity : '');
   const closeSize = 28; // touch-sized × in the top-right corner
   const maxPanelW = Math.max(80, w - 8);
   const panelW = Math.min(maxPanelW, Math.max(boardW + 16,
@@ -3737,22 +4037,54 @@ function drawChunk(w, h) {
   }
   for (const rock of chunkData.rocks) {
     const [x, y] = pos(rock.q, rock.r); if (!onScreen(x, y)) continue;
-    hexPath(x, y, s * 0.6); ctx.fillStyle = '#3a4656'; ctx.fill();
+    if (rockImgReady) { // rock sprite fitted inside the hex
+      const w = s * 1.55, h = w * rockImg.naturalHeight / rockImg.naturalWidth;
+      ctx.drawImage(rockImg, x - w / 2, y - h / 2, w, h);
+    } else {
+      hexPath(x, y, s * 0.6); ctx.fillStyle = '#3a4656'; ctx.fill();
+    }
+  }
+  for (const e of ((chunkData.respawns && chunkData.respawns.entries) || [])) {
+    if (e.kind !== 'ore' || e.q == null || e.r == null) continue;
+    if (chunkData.ores.some(o => o.q === e.q && o.r === e.r)) continue;
+    const [x, y] = pos(e.q, e.r); if (!onScreen(x, y)) continue;
+    if (depletedImgReady) { // common ore-less asteroid sprite, slightly dimmed
+      const w = s * 1.5, hh = w * depletedImg.naturalHeight / depletedImg.naturalWidth;
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(depletedImg, x - w / 2, y - hh / 2, w, hh);
+      ctx.globalAlpha = 1;
+    } else {
+      hexPath(x, y, s * 0.55); ctx.fillStyle = '#4a423a'; ctx.fill();
+    }
   }
   for (const o of chunkData.ores) {
     const [x, y] = pos(o.q, o.r); if (!onScreen(x, y)) continue;
-    glowHex(x, y, s * 0.62, rgba(o.color, 0.3 + Math.min(0.55, o.amount / 1400)), o.color);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath(); ctx.moveTo(x, y - s * 0.3); ctx.lineTo(x + s * 0.16, y);
-    ctx.lineTo(x, y + s * 0.3); ctx.lineTo(x - s * 0.16, y); ctx.closePath(); ctx.fill();
+    const oreImg = oreImgs[o.type];
+    if (oreImg && oreImg.ready) { // ore sprite over a thin colored hex:
+      // the underlay keeps the per-ore color coding (and amount cue)
+      // spectators already read, the sprite carries the look.
+      glowHex(x, y, s * 0.62, rgba(o.color, 0.14 + Math.min(0.3, o.amount / 1400)), o.color);
+      const w = s * 1.5, hh = w * oreImg.naturalHeight / oreImg.naturalWidth;
+      ctx.drawImage(oreImg, x - w / 2, y - hh / 2, w, hh);
+    } else {
+      glowHex(x, y, s * 0.62, rgba(o.color, 0.3 + Math.min(0.55, o.amount / 1400)), o.color);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.moveTo(x, y - s * 0.3); ctx.lineTo(x + s * 0.16, y);
+      ctx.lineTo(x, y + s * 0.3); ctx.lineTo(x - s * 0.16, y); ctx.closePath(); ctx.fill();
+    }
   }
   for (const wr of (chunkData.wrecks || [])) {
     const [x, y] = pos(wr.q, wr.r); if (!onScreen(x, y)) continue;
-    ctx.strokeStyle = '#a8b8c8'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - s * 0.4, y - s * 0.4); ctx.lineTo(x + s * 0.4, y + s * 0.4);
-    ctx.moveTo(x + s * 0.4, y - s * 0.4); ctx.lineTo(x - s * 0.4, y + s * 0.4);
-    ctx.stroke(); ctx.lineWidth = 1;
+    if (wreckImgReady) { // wreck sprite fitted inside the hex
+      const w = s * 1.55, hh = w * wreckImg.naturalHeight / wreckImg.naturalWidth;
+      ctx.drawImage(wreckImg, x - w / 2, y - hh / 2, w, hh);
+    } else {
+      ctx.strokeStyle = '#a8b8c8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.4, y - s * 0.4); ctx.lineTo(x + s * 0.4, y + s * 0.4);
+      ctx.moveTo(x + s * 0.4, y - s * 0.4); ctx.lineTo(x - s * 0.4, y + s * 0.4);
+      ctx.stroke(); ctx.lineWidth = 1;
+    }
     if (s >= 13) { ctx.fillStyle = '#a8b8c8'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
       ctx.fillText(tr('残骸') + wr.salvageLeft, x, y + s * 0.75); }
   }
@@ -3799,15 +4131,26 @@ function drawChunk(w, h) {
     const [x, y] = pos(pl.q, pl.r);
     if (onScreen(x, y)) {
       const pr = Math.max(6, s * 0.52);
-      const pg = ctx.createRadialGradient(x - pr * 0.4, y - pr * 0.45, pr * 0.1, x, y, pr * 1.05);
-      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.35, pl.color || '#c9a86a');
-      pg.addColorStop(1, 'rgba(4,10,20,0.92)');
-      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.fill();
-      ctx.strokeStyle = rgba(pl.color || '#c9a86a', 0.55); ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, pr + 2, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
-      ctx.strokeStyle = pl.base ? '#eaf4ff' : 'rgba(234,244,255,0.55)'; ctx.lineWidth = pl.base ? 2 : 1;
-      ctx.beginPath(); ctx.ellipse(x, y, Math.max(9, s * 0.78), Math.max(4, s * 0.34), -0.35, 0, 7); ctx.stroke();
-      ctx.lineWidth = 1;
+      const planetImg = planetImgFor(chunkData.region || 'main', chunkData.cx, chunkData.cy);
+      if (planetImg) { // planet sprite (kind fixed per sector by hash)
+        const w = s * 1.62, hh = w * planetImg.naturalHeight / planetImg.naturalWidth;
+        ctx.drawImage(planetImg, x - w / 2, y - hh / 2, w, hh);
+        if (pl.base) { // claimed base: bright ring around the planet
+          ctx.strokeStyle = '#eaf4ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, Math.max(10, s * 0.88), 0, 7); ctx.stroke();
+          ctx.lineWidth = 1;
+        }
+      } else {
+        const pg = ctx.createRadialGradient(x - pr * 0.4, y - pr * 0.45, pr * 0.1, x, y, pr * 1.05);
+        pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.35, pl.color || '#c9a86a');
+        pg.addColorStop(1, 'rgba(4,10,20,0.92)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.fill();
+        ctx.strokeStyle = rgba(pl.color || '#c9a86a', 0.55); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y, pr + 2, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+        ctx.strokeStyle = pl.base ? '#eaf4ff' : 'rgba(234,244,255,0.55)'; ctx.lineWidth = pl.base ? 2 : 1;
+        ctx.beginPath(); ctx.ellipse(x, y, Math.max(9, s * 0.78), Math.max(4, s * 0.34), -0.35, 0, 7); ctx.stroke();
+        ctx.lineWidth = 1;
+      }
       ctx.fillStyle = '#eaf4ff'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
       const plabel = ((pl.base ? '🪐' + pl.base.name + ' (' + pl.base.ownerName + ') ' +
         Math.round(pl.base.shield) + '/' + Math.round(pl.base.maxShield) + '・' +
@@ -3826,17 +4169,25 @@ function drawChunk(w, h) {
     const [x, y] = pos(chunkData.portal.q, chunkData.portal.r);
     if (onScreen(x, y)) { portalScreenPos = { x, y, r: Math.max(16, s * 0.85) };
       const spin = (state.tick % 12) / 12 * Math.PI * 2;
-      const pgr = ctx.createRadialGradient(x, y, 0, x, y, s * 0.66);
-      pgr.addColorStop(0, 'rgba(255,248,210,0.95)'); pgr.addColorStop(0.45, 'rgba(255,190,80,0.5)');
-      pgr.addColorStop(1, 'rgba(255,160,40,0)');
-      ctx.fillStyle = pgr; ctx.beginPath(); ctx.arc(x, y, s * 0.66, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2;
-      for (let k = 0; k < 3; k++) {
-        ctx.beginPath();
-        ctx.arc(x, y, s * (0.62 - k * 0.16), spin + k * 2.1, spin + k * 2.1 + 4.2);
-        ctx.stroke();
+      const pImg = (chunkData.region || 'main') === 'main' ? portalImg : portalPurpleImg;
+      if (pImg.ready) { // portal sprite, slowly rotating
+        const w = s * 1.66, hh = w * pImg.naturalHeight / pImg.naturalWidth;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(spin * 0.25);
+        ctx.drawImage(pImg, -w / 2, -hh / 2, w, hh);
+        ctx.restore();
+      } else {
+        const pgr = ctx.createRadialGradient(x, y, 0, x, y, s * 0.66);
+        pgr.addColorStop(0, 'rgba(255,248,210,0.95)'); pgr.addColorStop(0.45, 'rgba(255,190,80,0.5)');
+        pgr.addColorStop(1, 'rgba(255,160,40,0)');
+        ctx.fillStyle = pgr; ctx.beginPath(); ctx.arc(x, y, s * 0.66, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.arc(x, y, s * (0.62 - k * 0.16), spin + k * 2.1, spin + k * 2.1 + 4.2);
+          ctx.stroke();
+        }
+        ctx.lineWidth = 1;
       }
-      ctx.lineWidth = 1;
       ctx.fillStyle = '#ffe27a'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
       ctx.fillText(tr('ポータル'), x, y - s * 0.78); }
   }
@@ -3847,16 +4198,21 @@ function drawChunk(w, h) {
       const sg = ctx.createRadialGradient(x, y, 0, x, y, sr * 1.5);
       sg.addColorStop(0, 'rgba(160,225,255,0.5)'); sg.addColorStop(1, 'rgba(120,200,255,0)');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x, y, sr * 1.5, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(x, y, sr, sr * 0.42, -0.4, 0, 7); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(x, y, sr * 0.72, sr * 0.72, 0, spin, spin + 4.6); ctx.stroke();
-      ctx.lineWidth = 1;
-      for (let k = 0; k < 4; k++) { const a2 = spin + k * Math.PI / 2;
-        ctx.fillStyle = '#ffe27a';
-        ctx.beginPath(); ctx.arc(x + Math.cos(a2) * sr * 0.72, y + Math.sin(a2) * sr * 0.72, 2, 0, 7); ctx.fill(); }
-      const cg = ctx.createRadialGradient(x - 2, y - 2, 0, x, y, sr * 0.4);
-      cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#3a7ab8');
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, sr * 0.34, 0, 7); ctx.fill();
+      if (stationImgReady) { // station sprite fitted inside the hex
+        const w = s * 1.7, hh = w * stationImg.naturalHeight / stationImg.naturalWidth;
+        ctx.drawImage(stationImg, x - w / 2, y - hh / 2, w, hh);
+      } else {
+        ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, y, sr, sr * 0.42, -0.4, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, y, sr * 0.72, sr * 0.72, 0, spin, spin + 4.6); ctx.stroke();
+        ctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) { const a2 = spin + k * Math.PI / 2;
+          ctx.fillStyle = '#ffe27a';
+          ctx.beginPath(); ctx.arc(x + Math.cos(a2) * sr * 0.72, y + Math.sin(a2) * sr * 0.72, 2, 0, 7); ctx.fill(); }
+        const cg = ctx.createRadialGradient(x - 2, y - 2, 0, x, y, sr * 0.4);
+        cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#3a7ab8');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, sr * 0.34, 0, 7); ctx.fill();
+      }
       ctx.fillStyle = '#eaf6ff'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
       ctx.fillText('★', x, y - sr - 4);
     }
@@ -3938,6 +4294,7 @@ function drawChunk(w, h) {
     if (a.id === followId && showTrackedOverlay) selectedPos = { a, x, y };
     else if (showModules) drawModuleChips(a, x, y, s, w);
   }
+  drawCombatFx(pos, s, onScreen); // beams/flashes/explosions over ships
   if (selectedPos && showTrackedOverlay)
     drawSelectedFitting(selectedPos.a, selectedPos.x, selectedPos.y, s, w, h);
 }
@@ -4287,12 +4644,13 @@ function codexCard(e) {
       + statLine('キャパシタ', s.cap + ' (+' + s.capRegen + '/tick)')
       + statLine('盤面', e.board.w + '×' + e.board.h)
       + statLine('スロット', 'H' + e.slots.high + ' M' + e.slots.mid + ' L' + e.slots.low + ' R' + e.slots.rig)
+      + statLine('武器枠', e.weaponSlots || 0)
       + statLine('必要スキル', e.skillReq ? tr(e.skillReq.name) + ' Lv' + e.skillReq.level : tr('なし'))
       + (e.owned ? statLine('所有', e.boarded ? tr('搭乗中') : tr('格納')) : '');
   } else if (codexCat === 'modules') {
     stats = statLine('価格', e.price.toLocaleString() + ' CR')
-      + statLine('スロット', slotName(e.slot) + ' Tier' + e.tier)
-      + statLine('形', e.area + tr('マス'))
+      + statLine('スロット', e.weapon ? tr('武器枠') : slotName(e.slot) + ' Tier' + e.tier)
+      + statLine('形', e.weapon ? tr('武器枠') : e.area + tr('マス'))
       + statLine('必要スキル', e.req.length
           ? e.req.map(r => tr(r.name) + ' Lv' + r.level + (r.met ? ' ✓' : '')).join(', ') : tr('なし'))
       + (e.have ? statLine('所持', e.have) : '')
